@@ -1,0 +1,8 @@
+{
+  "name": "INCH-CUT",
+  "description": "Laman web rasmi e-dagang INCH-CUT — minuman pracampuran kopi dan coklat premium dalam format sachet mudah dibawa.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

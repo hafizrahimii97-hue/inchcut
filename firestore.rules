@@ -1,0 +1,227 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        request.auth.token.email == 'hafizrahimii97@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderCode', 'customerName', 'phone', 'address', 'state', 'postcode',
+          'coffeeQty', 'chocoQty', 'totalBoxes', 'flavourSummary', 'packageLabel',
+          'totalPrice', 'requiresAdminQuote', 'deliveryMethod',
+          'paymentMethod', 'paymentProvider', 'paymentStatus',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderCode', 'customerName', 'phone', 'address', 'state', 'postcode',
+          'coffeeQty', 'chocoQty', 'totalBoxes', 'flavourSummary', 'packageLabel',
+          'totalPrice', 'requiresAdminQuote', 'deliveryMethod',
+          'paymentMethod', 'paymentProvider', 'paymentStatus', 'paymentReference',
+          'notes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.orderCode is string && data.orderCode.size() >= 4 && data.orderCode.size() <= 32
+        && data.orderCode.matches('^[A-Z0-9\\-]+$')
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120
+        && data.phone is string && data.phone.size() >= 8 && data.phone.size() <= 24
+        && data.address is string && data.address.size() >= 5 && data.address.size() <= 300
+        && data.state is string && data.state.size() >= 2 && data.state.size() <= 60
+        && data.postcode is string && data.postcode.size() >= 4 && data.postcode.size() <= 12
+        && data.postcode.matches('^[0-9]{4,10}$')
+        && data.coffeeQty is int && data.coffeeQty >= 0 && data.coffeeQty <= 50
+        && data.chocoQty is int && data.chocoQty >= 0 && data.chocoQty <= 50
+        && data.totalBoxes is int && data.totalBoxes >= 1 && data.totalBoxes <= 50
+        && data.totalBoxes == (data.coffeeQty + data.chocoQty)
+        && data.flavourSummary is string && data.flavourSummary.size() >= 3 && data.flavourSummary.size() <= 120
+        && data.packageLabel is string && data.packageLabel.size() >= 3 && data.packageLabel.size() <= 80
+        && (data.totalPrice is int || data.totalPrice is float) && data.totalPrice >= 0 && data.totalPrice <= 10000
+        && data.requiresAdminQuote is bool
+        && data.deliveryMethod is string && data.deliveryMethod in ['COD', 'Pos / Kurier']
+        && data.paymentMethod is string && data.paymentMethod in [
+          'Online Payment (FPX / Kad)',
+          'Bank Transfer / DuitNow QR',
+          'COD'
+        ]
+        && data.paymentProvider is string && data.paymentProvider in [
+          'toyyibpay',
+          'stripe',
+          'manual_bank',
+          'cod'
+        ]
+        && data.paymentStatus is string && data.paymentStatus in [
+          'Pending Payment',
+          'Awaiting Slip Verification',
+          'COD Pending Delivery',
+          'Paid',
+          'Failed',
+          'Refunded'
+        ]
+        && (!('paymentReference' in data) || (data.paymentReference is string && data.paymentReference.size() <= 120))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 400))
+        && data.status is string && data.status in [
+          'New Order',
+          'Pending Confirmation',
+          'Confirmed',
+          'Processing',
+          'Shipped',
+          'Completed',
+          'Cancelled'
+        ]
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCatalog(data) {
+      return data.keys().hasAll([
+          'box1Price', 'box2Price', 'box3Price',
+          'coffeeTitle', 'coffeeSubtitle', 'coffeeImageUrl',
+          'chocoTitle', 'chocoSubtitle', 'chocoImageUrl',
+          'codAvailable', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'box1Price', 'box2Price', 'box3Price',
+          'coffeeTitle', 'coffeeSubtitle', 'coffeeImageUrl',
+          'chocoTitle', 'chocoSubtitle', 'chocoImageUrl',
+          'manufacturerInfo', 'safetyInfo', 'registrationInfo', 'certificationInfo',
+          'deliveryFeeNote', 'deliveryAreas', 'estimatedDelivery',
+          'codAvailable', 'onlineGatewayEnabled', 'bankTransferEnabled',
+          'bankName', 'bankAccountName', 'bankAccountNumber', 'duitNowNote',
+          'updatedAt'
+        ])
+        && (data.box1Price is int || data.box1Price is float) && data.box1Price > 0 && data.box1Price <= 1000
+        && (data.box2Price is int || data.box2Price is float) && data.box2Price > 0 && data.box2Price <= 2000
+        && (data.box3Price is int || data.box3Price is float) && data.box3Price > 0 && data.box3Price <= 3000
+        && data.coffeeTitle is string && data.coffeeTitle.size() >= 2 && data.coffeeTitle.size() <= 80
+        && data.coffeeSubtitle is string && data.coffeeSubtitle.size() >= 2 && data.coffeeSubtitle.size() <= 240
+        && data.coffeeImageUrl is string && data.coffeeImageUrl.size() >= 1 && data.coffeeImageUrl.size() <= 500
+        && data.chocoTitle is string && data.chocoTitle.size() >= 2 && data.chocoTitle.size() <= 80
+        && data.chocoSubtitle is string && data.chocoSubtitle.size() >= 2 && data.chocoSubtitle.size() <= 240
+        && data.chocoImageUrl is string && data.chocoImageUrl.size() >= 1 && data.chocoImageUrl.size() <= 500
+        && (!('manufacturerInfo' in data) || (data.manufacturerInfo is string && data.manufacturerInfo.size() <= 400))
+        && (!('safetyInfo' in data) || (data.safetyInfo is string && data.safetyInfo.size() <= 400))
+        && (!('registrationInfo' in data) || (data.registrationInfo is string && data.registrationInfo.size() <= 400))
+        && (!('certificationInfo' in data) || (data.certificationInfo is string && data.certificationInfo.size() <= 400))
+        && (!('deliveryFeeNote' in data) || (data.deliveryFeeNote is string && data.deliveryFeeNote.size() <= 240))
+        && (!('deliveryAreas' in data) || (data.deliveryAreas is string && data.deliveryAreas.size() <= 240))
+        && (!('estimatedDelivery' in data) || (data.estimatedDelivery is string && data.estimatedDelivery.size() <= 160))
+        && data.codAvailable is bool
+        && (!('onlineGatewayEnabled' in data) || data.onlineGatewayEnabled is bool)
+        && (!('bankTransferEnabled' in data) || data.bankTransferEnabled is bool)
+        && (!('bankName' in data) || (data.bankName is string && data.bankName.size() <= 80))
+        && (!('bankAccountName' in data) || (data.bankAccountName is string && data.bankAccountName.size() <= 120))
+        && (!('bankAccountNumber' in data) || (data.bankAccountNumber is string && data.bankAccountNumber.size() <= 40))
+        && (!('duitNowNote' in data) || (data.duitNowNote is string && data.duitNowNote.size() <= 240))
+        && data.updatedAt == request.time;
+    }
+
+    function isValidTestimonial(data) {
+      return data.keys().hasAll([
+          'customerName', 'location', 'flavour', 'rating', 'quote',
+          'channel', 'isPlaceholder', 'published', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'customerName', 'location', 'flavour', 'rating', 'quote',
+          'channel', 'isPlaceholder', 'published', 'createdAt'
+        ])
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 80
+        && data.location is string && data.location.size() >= 2 && data.location.size() <= 80
+        && data.flavour is string && data.flavour in ['INCH-CUT Coffee', 'INCH-CUT Choco', 'Kombo Coffee & Choco']
+        && data.rating is int && data.rating >= 1 && data.rating <= 5
+        && data.quote is string && data.quote.size() >= 5 && data.quote.size() <= 400
+        && data.channel is string && data.channel in ['WhatsApp', 'Pelanggan Disahkan', 'Ruangan Placeholder']
+        && data.isPlaceholder is bool
+        && data.published is bool
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Orders: PII isolated to admins only; public storefront can create strictly validated new orders
+    // Customers CANNOT self-mark orders as Paid during create
+    match /orders/{orderId} {
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().status == 'New Order'
+        && incoming().paymentStatus in ['Pending Payment', 'Awaiting Slip Verification', 'COD Pending Delivery']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().orderCode == existing().orderCode
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status', 'paymentStatus', 'paymentReference', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // Catalog Settings: Storefront reads public product/price/payment channel info; only admins mutate
+    match /catalog/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if false;
+      allow create: if isAdmin() && isValidId(docId) && isValidCatalog(incoming());
+      allow update: if isAdmin() && isValidId(docId) && isValidCatalog(incoming());
+      allow delete: if false;
+    }
+
+    // Testimonials: Public can only read published entries; admins manage all
+    match /testimonials/{testimonialId} {
+      allow get: if isValidId(testimonialId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(testimonialId)
+        && isValidTestimonial(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(testimonialId)
+        && isValidTestimonial(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'customerName', 'location', 'flavour', 'rating', 'quote', 'channel', 'isPlaceholder', 'published'
+        ]);
+      allow delete: if isAdmin() && isValidId(testimonialId);
+    }
+
+    // Admins: Read own doc or admin; no client-side role self-assignment
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}

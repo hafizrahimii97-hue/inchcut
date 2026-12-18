@@ -1,0 +1,248 @@
+{
+  "entities": {
+    "Order": {
+      "title": "Order",
+      "description": "Pesanan pelanggan INCH-CUT termasuk maklumat penghantaran, kuantiti perisa, jumlah harga, kaedah pembayaran dan status pesanan.",
+      "type": "object",
+      "properties": {
+        "orderCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[A-Z0-9\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 24
+        },
+        "address": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 300
+        },
+        "state": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "postcode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 12,
+          "pattern": "^[0-9]{4,10}$"
+        },
+        "coffeeQty": {
+          "type": "integer"
+        },
+        "chocoQty": {
+          "type": "integer"
+        },
+        "totalBoxes": {
+          "type": "integer"
+        },
+        "flavourSummary": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "packageLabel": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "totalPrice": {
+          "type": "number"
+        },
+        "requiresAdminQuote": {
+          "type": "boolean"
+        },
+        "deliveryMethod": {
+          "type": "string",
+          "enum": ["COD", "Pos / Kurier"]
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": [
+            "Online Payment (FPX / Kad)",
+            "Bank Transfer / DuitNow QR",
+            "COD"
+          ]
+        },
+        "paymentProvider": {
+          "type": "string",
+          "enum": ["toyyibpay", "stripe", "manual_bank", "cod"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": [
+            "Pending Payment",
+            "Awaiting Slip Verification",
+            "COD Pending Delivery",
+            "Paid",
+            "Failed",
+            "Refunded"
+          ]
+        },
+        "paymentReference": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "New Order",
+            "Pending Confirmation",
+            "Confirmed",
+            "Processing",
+            "Shipped",
+            "Completed",
+            "Cancelled"
+          ]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "orderCode",
+        "customerName",
+        "phone",
+        "address",
+        "state",
+        "postcode",
+        "coffeeQty",
+        "chocoQty",
+        "totalBoxes",
+        "flavourSummary",
+        "packageLabel",
+        "totalPrice",
+        "requiresAdminQuote",
+        "deliveryMethod",
+        "paymentMethod",
+        "paymentProvider",
+        "paymentStatus",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CatalogSettings": {
+      "title": "CatalogSettings",
+      "description": "Konfigurasi harga rasmi, maklumat produk, gambar packaging dan tetapan pembayaran/penghantaran yang diurus oleh admin.",
+      "type": "object",
+      "properties": {
+        "box1Price": { "type": "number" },
+        "box2Price": { "type": "number" },
+        "box3Price": { "type": "number" },
+        "coffeeTitle": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "coffeeSubtitle": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "coffeeImageUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "chocoTitle": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "chocoSubtitle": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "chocoImageUrl": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "manufacturerInfo": { "type": "string", "maxLength": 400 },
+        "safetyInfo": { "type": "string", "maxLength": 400 },
+        "registrationInfo": { "type": "string", "maxLength": 400 },
+        "certificationInfo": { "type": "string", "maxLength": 400 },
+        "deliveryFeeNote": { "type": "string", "maxLength": 240 },
+        "deliveryAreas": { "type": "string", "maxLength": 240 },
+        "estimatedDelivery": { "type": "string", "maxLength": 160 },
+        "codAvailable": { "type": "boolean" },
+        "onlineGatewayEnabled": { "type": "boolean" },
+        "bankTransferEnabled": { "type": "boolean" },
+        "bankName": { "type": "string", "maxLength": 80 },
+        "bankAccountName": { "type": "string", "maxLength": 120 },
+        "bankAccountNumber": { "type": "string", "maxLength": 40 },
+        "duitNowNote": { "type": "string", "maxLength": 240 },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "box1Price",
+        "box2Price",
+        "box3Price",
+        "coffeeTitle",
+        "coffeeSubtitle",
+        "coffeeImageUrl",
+        "chocoTitle",
+        "chocoSubtitle",
+        "chocoImageUrl",
+        "codAvailable",
+        "updatedAt"
+      ]
+    },
+    "Testimonial": {
+      "title": "Testimonial",
+      "description": "Testimoni atau ulasan pelanggan INCH-CUT yang dipaparkan pada laman web.",
+      "type": "object",
+      "properties": {
+        "customerName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "location": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "flavour": { "type": "string", "enum": ["INCH-CUT Coffee", "INCH-CUT Choco", "Kombo Coffee & Choco"] },
+        "rating": { "type": "integer" },
+        "quote": { "type": "string", "minLength": 5, "maxLength": 400 },
+        "channel": { "type": "string", "enum": ["WhatsApp", "Pelanggan Disahkan", "Ruangan Placeholder"] },
+        "isPlaceholder": { "type": "boolean" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "customerName",
+        "location",
+        "flavour",
+        "rating",
+        "quote",
+        "channel",
+        "isPlaceholder",
+        "published",
+        "createdAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Senarai UID pentadbir yang diberi kuasa mengakses papan pemuka admin.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 5, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Menyimpan pesanan pelanggan termasuk status pembayaran."
+    },
+    "/catalog/{docId}": {
+      "schema": { "$ref": "#/entities/CatalogSettings" },
+      "description": "Tetapan harga, maklumat produk, penghantaran dan saluran pembayaran."
+    },
+    "/testimonials/{testimonialId}": {
+      "schema": { "$ref": "#/entities/Testimonial" },
+      "description": "Koleksi ulasan pelanggan yang diurus oleh admin."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Rekod peranan admin untuk kawalan akses."
+    }
+  }
+}
